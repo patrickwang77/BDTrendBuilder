@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BD Trend & Sales Forecast Analytics</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- External JS Libraries (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+
+    <style>
+        :root {
+            /* Theme: Dark Mode (Default) */
+            --bg-gradient: linear-gradient(135deg, #0a0612, #140d24, #0d0918);
+            --panel-bg: rgba(255, 255, 255, 0.04);
+            --panel-border: rgba(255, 255, 255, 0.08);
+            --text-primary: #ffffff;
+            --text-secondary: #a29bb8;
+            --text-muted: #6b6480;
+            --accent-primary: #3b82f6; /* Blue */
+            --accent-primary-hover: #60a5fa;
+            --accent-success: #10b981; /* Green */
+            --accent-success-hover: #34d399;
+            --accent-danger: #ef4444; /* Light Red */
+            --accent-danger-soft: rgba(239, 68, 68, 0.15);
+            --accent-warning: #f59e0b;
+            --card-glow: rgba(59, 130, 246, 0.05);
+            --shadow-color: rgba(0, 0, 0, 0.5);
+            --input-bg: rgba(255, 255, 255, 0.05);
+            --input-border: rgba(255, 255, 255, 0.1);
+            --input-focus-border: rgba(59, 130, 246, 0.5);
+            
+            --transition-speed: 0.3s;
+            --border-radius-lg: 16px;
+            --border-radius-md: 8px;
+            --font-display: 'Outfit', 'Inter', sans-serif;
+            --font-sans: 'Inter', sans-serif;
+        }
+
+        [data-theme="light"] {
+            /* Theme: Light Mode */
+            --bg-gradient: linear-gradient(135deg, #f5f4f8, #eef0f6, #f3f4f6);
+            --panel-bg: rgba(255, 255, 255, 0.85);
+            --panel-border: rgba(0, 0, 0, 0.08);
+            --text-primary: #1e1b29;
+            --text-secondary: #5e5a70;
+            --text-muted: #9591a5;
+            --accent-primary: #2563eb;
+            --accent-primary-hover: #1d4ed8;
+            --accent-success: #059669;
+            --accent-success-hover: #047857;
+            --accent-danger: #dc2626;
+            --accent-danger-soft: rgba(220, 38, 38, 0.1);
+            --accent-warning: #d97706;
+            --card-glow: rgba(37, 99, 235, 0.03);
+            --shadow-color: rgba(0, 0, 0, 0.06);
+            --input-bg: rgba(0, 0, 0, 0.03);
+            --input-border: rgba(0, 0, 0, 0.1);
+            --input-focus-border: rgba(37, 99, 235, 0.5);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background var(--transition-speed) ease, color var(--transition-speed) ease;
+            overflow-x: hidden;
+        }
+
+        /* Scrollbar styles */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+        }
+        [data-theme="light"] ::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.15);
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Header Style */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 24px;
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--panel-border);
+            backdrop-filter: blur(16px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-success));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: white;
+            font-family: var(--font-display);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .logo-title {
+            font-family: var(--font-display);
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            background: linear-gradient(90deg, var(--text-primary), var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        /* Button Styles */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: var(--border-radius-md);
+            font-weight: 500;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all var(--transition-speed) ease;
+            border: 1px solid transparent;
+            font-family: var(--font-sans);
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+        }
+        .btn-primary:hover {
+            background: var(--accent-primary-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.3);
+        }
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: var(--panel-bg);
+            border-color: var(--panel-border);
+            color: var(--text-primary);
+        }
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--text-secondary);
+        }
+        [data-theme="light"] .btn-secondary:hover {
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        .btn-theme-toggle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all var(--transition-speed);
+        }
+        .btn-theme-toggle:hover {
+            transform: rotate(15deg) scale(1.05);
+            background: rgba(255, 255, 255, 0.08);
+        }
+        [data-theme="light"] .btn-theme-toggle:hover {
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        /* App Container */
+        .app-container {
+            display: flex;
+            flex: 1;
+            padding: 12px 16px;
+            gap: 16px;
+            max-width: 1800px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: 320px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: var(--border-radius-lg);
+            padding: 14px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px var(--shadow-color);
+            transition: border-color var(--transition-speed), box-shadow var(--transition-speed);
+        }
+
+        .card:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 12px 40px var(--shadow-color), var(--card-glow);
+        }
+        [data-theme="light"] .card:hover {
+            border-color: rgba(0, 0, 0, 0.12);
+        }
+
+        .card-title {
+            font-family: var(--font-display);
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: var(--text-primary);
+            border-left: 3px solid var(--accent-primary);
+            padding-left: 8px;
+        }
+
+        /* File Upload Panel */
+        .upload-section {
+            grid-column: 1 / -1;
+            margin-bottom: 8px;
+        }
+
+        .upload-dropzone {
+            border: 2px dashed var(--panel-border);
+            border-radius: var(--border-radius-lg);
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.01);
+            transition: all var(--transition-speed);
+            position: relative;
+        }
+
+        .upload-dropzone:hover, .upload-dropzone.dragover {
+            border-color: var(--accent-primary);
+            background: rgba(59, 130, 246, 0.03);
+        }
+
+        .upload-icon {
+            font-size: 2.5rem;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .upload-text {
+            font-weight: 500;
+            margin-bottom: 4px;
+            color: var(--text-primary);
+        }
+
+        .upload-subtext {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        /* Collapsed Header Uploader (Once data loaded) */
+        .header-uploader {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--panel-border);
+            padding: 6px 12px;
+            border-radius: var(--border-radius-md);
+            font-size: 0.85rem;
+            transition: all var(--transition-speed);
+        }
+        .header-uploader:hover {
+            border-color: var(--accent-primary);
+            background: rgba(59, 130, 246, 0.05);
+        }
+        .header-uploader-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-success);
+            box-shadow: 0 0 8px var(--accent-success);
+        }
+        .header-uploader-btn {
+            font-weight: 500;
+            color: var(--accent-primary);
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        /* Filter Elements */
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .filter-label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .select-input {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            color: var(--text-primary);
+            padding: 6px 10px;
+            border-radius: var(--border-radius-md);
+            font-family: var(--font-sans);
+            font-size: 0.9rem;
+            outline: none;
+            transition: all var(--transition-speed);
+            cursor: pointer;
+        }
+        .select-input:focus {
+            border-color: var(--input-focus-border);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+        .select-input option {
+            background-color: #140d24; /* dark theme background */
+            color: #ffffff; /* dark theme text color */
+        }
+        [data-theme="light"] .select-input option {
+            background-color: #ffffff; /* light theme background */
+            color: #1e1b29; /* light theme text color */
+        }
+
+        .filter-search-box {
+            position: relative;
+            margin-bottom: 8px;
+        }
+
+        .search-input {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: var(--border-radius-md);
+            font-size: 0.85rem;
+            outline: none;
+            transition: all var(--transition-speed);
+        }
+        .search-input:focus {
+            border-color: var(--input-focus-border);
+        }
+
+        /* Checklist Slicers */
+        .checklist-container {
+            max-height: 180px;
+            overflow-y: auto;
+            border: 1px solid var(--input-border);
+            border-radius: var(--border-radius-md);
+            background: rgba(0, 0, 0, 0.1);
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .checklist-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            font-size: 0.75rem;
+            color: var(--accent-primary);
+            cursor: pointer;
+            margin-top: 4px;
+            padding-right: 4px;
+        }
+        .checklist-actions span:hover {
+            text-decoration: underline;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            cursor: pointer;
+            user-select: none;
+            padding: 4px 6px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        .checkbox-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        [data-theme="light"] .checkbox-item:hover {
+            background: rgba(0, 0, 0, 0.04);
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            cursor: pointer;
+            accent-color: var(--accent-primary);
+            width: 14px;
+            height: 14px;
+        }
+
+        /* Curve Toggles (styled list) */
+        .curve-toggle-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .curve-toggle-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+        }
+
+        /* Switch Style (styled checkbox) */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 38px;
+            height: 20px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--text-muted);
+            transition: .3s;
+            border-radius: 20px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 14px;
+            width: 14px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--accent-primary);
+        }
+        
+        /* Specific curve colors for switches */
+        input:checked + .slider.switch-salesplan { background-color: #1890ff; }
+        input:checked + .slider.switch-bizplan { background-color: #52c41a; }
+        input:checked + .slider.switch-actual { background-color: #1890ff; }
+        input:checked + .slider.switch-minrev { background-color: #ff7875; }
+        input:checked + .slider.switch-sales1st { background-color: #096dd9; }
+        input:checked + .slider.switch-biz1st { background-color: #389e0d; }
+
+        input:checked + .slider:before {
+            transform: translateX(18px);
+        }
+
+        /* Main Dashboard Panel */
+        .main-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            min-width: 0; /* Prevents flex items from overflowing container */
+        }
+
+        /* Toggle Header (ASP vs MVA) */
+        .dashboard-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .dashboard-title-area h1 {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .dashboard-title-area p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* Segmented Controller (ASP vs MVA) */
+        .toggle-segmented {
+            display: flex;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 4px;
+            border-radius: 10px;
+            border: 1px solid var(--panel-border);
+            backdrop-filter: blur(8px);
+        }
+        [data-theme="light"] .toggle-segmented {
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        .toggle-option {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition-speed);
+            color: var(--text-secondary);
+            border: none;
+            background: transparent;
+            font-family: var(--font-sans);
+        }
+
+        .toggle-option.active {
+            background: var(--accent-primary);
+            color: white;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+        }
+
+        /* KPI Cards Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+
+        .kpi-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: var(--border-radius-lg);
+            padding: 10px 14px;
+            backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 16px var(--shadow-color);
+        }
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--card-accent, var(--accent-primary));
+        }
+        .kpi-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .kpi-value {
+            font-family: var(--font-display);
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .kpi-subtext {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Chart Canvas Card */
+        .chart-card {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 420px;
+        }
+
+        .chart-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .chart-legend-custom {
+            display: flex;
+            gap: 16px;
+            font-size: 0.8rem;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-secondary);
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .legend-line-dashed {
+            width: 16px;
+            height: 0;
+            border-top: 2px dashed currentColor;
+        }
+
+        .legend-line-dotted {
+            width: 16px;
+            height: 0;
+            border-top: 2px dotted currentColor;
+        }
+
+        .legend-line-solid {
+            width: 16px;
+            height: 2px;
+            background: currentColor;
+        }
+
+        .chart-container {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            min-height: 350px;
+        }
+
+        /* Splash Screen / Loader */
+        .splash-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        .splash-card {
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+            padding: 60px 40px;
+        }
+
+        .splash-logo {
+            width: 64px;
+            height: 64px;
+            font-size: 1.75rem;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-success));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-family: var(--font-display);
+            font-weight: 700;
+            box-shadow: 0 8px 24px rgba(59, 130, 246, 0.4);
+            margin-bottom: 8px;
+        }
+
+        .splash-title {
+            font-family: var(--font-display);
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .splash-desc {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(59, 130, 246, 0.1);
+            border-top: 3px solid var(--accent-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-top: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Hidden Class */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Collapsible Cards */
+        .card.collapsible .card-header-clickable {
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+        .card.collapsible .card-header-clickable:hover .card-title {
+            color: var(--accent-primary);
+        }
+        .card.collapsible .card-content {
+            transition: max-height var(--transition-speed);
+        }
+        .card.collapsible.collapsed .card-content {
+            display: none;
+        }
+        .card.collapsible .collapse-icon::after {
+            content: '▼';
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            transition: transform 0.2s;
+        }
+        .card.collapsible.collapsed .collapse-icon::after {
+            content: '►';
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .app-container {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Section -->
+    <header>
+        <div class="logo-area">
+            <div class="logo-icon">BD</div>
+            <div class="logo-title">BD Trend Analytics</div>
+        </div>
+
+        <div class="header-actions">
+            <!-- Collapsed File Indicator / Re-upload button -->
+            <div id="headerUploader" class="header-uploader hidden">
+                <div class="header-uploader-status"></div>
+                <span>Data Source: <strong id="headerFileName">Active</strong></span>
+                <span class="header-uploader-btn" onclick="triggerNewUpload()">Upload New</span>
+            </div>
+
+            <!-- Theme Toggle -->
+            <button class="btn-theme-toggle" id="themeToggle" title="Toggle Theme" onclick="toggleTheme()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-icon"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            </button>
+
+            <!-- Download Button -->
+            <button class="btn btn-primary" id="downloadBtn" onclick="downloadReport()" disabled>
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download HTML
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <div class="app-container">
+
+        <!-- Splash Screen (Upload State) -->
+        <div id="splashScreen" class="splash-container">
+            <div class="card splash-card">
+                <div class="splash-logo">BD</div>
+                <h2 class="splash-title">Forecast Curve Generator</h2>
+                <p class="splash-desc">
+                    Upload your sales forecast Excel spreadsheet (BDrawdata only). 
+                    The application will analyze the raw forecast sheets, structure curves, map 1stMP milestones, and generate interactive models.
+                </p>
+
+                <!-- Dropzone -->
+                <div class="upload-dropzone" onclick="document.getElementById('fileInput').click()" id="dropZone">
+                    <div class="upload-icon">📂</div>
+                    <p class="upload-text">Drag & drop your Excel file here or click to browse</p>
+                    <p class="upload-subtext">Supports .xlsx and .xls formats</p>
+                    <input type="file" id="fileInput" accept=".xlsx, .xls" onchange="handleFileSelect(event)">
+                </div>
+
+                <div id="loadingIndicator" class="hidden">
+                    <div class="loading-spinner"></div>
+                    <p style="margin-top: 12px; font-size: 0.9rem; color: var(--text-secondary);">Parsing excel workbook...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Layout (Initially Hidden) -->
+        <!-- Sidebar Panel (Slicers) -->
+        <div class="sidebar hidden" id="sidebarPanel">
+            <div class="card">
+                <h2 id="dashboardTitle" style="font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; margin-bottom: 2px;">CY2026 BD V.0708 Trend Analysis</h2>
+                <p style="font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 12px;">Calculations limited to BD Stage: <strong style="color: var(--accent-primary);">MP</strong> (Mass Production)</p>
+                
+                <div style="border-bottom: 1px solid var(--panel-border); margin-bottom: 12px;"></div>
+                
+                <!-- Forecast Version + ASP/MVA Switcher -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <div class="card-title" style="margin-bottom: 0; font-size: 0.9rem; border-left: 2px solid var(--accent-primary); padding-left: 6px; white-space: nowrap;">Forecast Version</div>
+                    <!-- ASP/MVA Capsule Switcher -->
+                    <div style="display: flex; align-items: center; gap: 8px; user-select: none;">
+                        <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-primary);">ASP</span>
+                        <label class="switch" style="width: 38px; height: 20px; margin: 0; display: inline-block; position: relative;">
+                            <input type="checkbox" id="toggleASPMVA" onchange="handleToggleASPMVA(this)">
+                            <span class="slider" style="border-radius: 20px;"></span>
+                        </label>
+                        <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-primary);">MVA</span>
+                    </div>
+                </div>
+                <select class="select-input" id="slicerVersion" onchange="applyFilters()" style="margin-bottom: 12px;"></select>
+                
+                <!-- Timeline Range -->
+                <div class="card-title" style="margin-bottom: 6px; font-size: 0.9rem; border-left: 2px solid var(--accent-primary); padding-left: 6px; white-space: nowrap;">Timeline Range</div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <select class="select-input" id="slicerStartMonth" onchange="applyFilters()" style="flex: 1;"></select>
+                    <span style="font-size: 0.8rem; color: var(--text-secondary);">To</span>
+                    <select class="select-input" id="slicerEndMonth" onchange="applyFilters()" style="flex: 1;"></select>
+                </div>
+            </div>
+
+            <!-- Business Unit (always expanded) -->
+            <div class="card" id="cardBU">
+                <div class="card-title" style="margin-bottom: 8px; font-size: 0.9rem; border-left: 2px solid var(--accent-primary); padding-left: 6px;">Business Unit (BU / 單位)</div>
+                <div class="checklist-actions">
+                    <span onclick="toggleAllChecklist('slicerBU', true)">All</span>
+                    <span onclick="toggleAllChecklist('slicerBU', false)">None</span>
+                </div>
+                <div class="checklist-container" id="slicerBU"></div>
+            </div>
+
+            <!-- Customer (Collapsible, collapsed by default) -->
+            <div class="card collapsible collapsed" id="cardCustomer">
+                <div class="card-header-clickable" onclick="toggleCardCollapse('cardCustomer')">
+                    <div class="card-title" style="margin-bottom: 0; font-size: 0.9rem; border-left: 2px solid var(--accent-primary); padding-left: 6px;">Customer (客戶)</div>
+                    <div class="collapse-icon"></div>
+                </div>
+                <div class="card-content" style="margin-top: 10px;">
+                    <div class="filter-search-box">
+                        <input type="text" class="search-input" placeholder="Search Customer..." oninput="filterChecklist('slicerCustomer', this.value)">
+                    </div>
+                    <div class="checklist-actions">
+                        <span onclick="toggleAllChecklist('slicerCustomer', true)">All</span>
+                        <span onclick="toggleAllChecklist('slicerCustomer', false)">None</span>
+                    </div>
+                    <div class="checklist-container" id="slicerCustomer"></div>
+                </div>
+            </div>
+
+            <!-- Account Manager (Collapsible, collapsed by default) -->
+            <div class="card collapsible collapsed" id="cardAccMgr">
+                <div class="card-header-clickable" onclick="toggleCardCollapse('cardAccMgr')">
+                    <div class="card-title" style="margin-bottom: 0; font-size: 0.9rem; border-left: 2px solid var(--accent-primary); padding-left: 6px;">Account Manager (Acc. Mgr)</div>
+                    <div class="collapse-icon"></div>
+                </div>
+                <div class="card-content" style="margin-top: 10px;">
+                    <div class="filter-search-box">
+                        <input type="text" class="search-input" placeholder="Search Acc Mgr..." oninput="filterChecklist('slicerAccMgr', this.value)">
+                    </div>
+                    <div class="checklist-actions">
+                        <span onclick="toggleAllChecklist('slicerAccMgr', true)">All</span>
+                        <span onclick="toggleAllChecklist('slicerAccMgr', false)">None</span>
+                    </div>
+                    <div class="checklist-container" id="slicerAccMgr"></div>
+                </div>
+            </div>
+
+            <!-- Curve Visibility (Collapsible, collapsed by default) -->
+            <div class="card collapsible collapsed" id="cardCurveVisibility">
+                <div class="card-header-clickable" onclick="toggleCardCollapse('cardCurveVisibility')">
+                    <div class="card-title" style="margin-bottom: 0; font-size: 0.9rem; border-left: 2px solid var(--accent-primary); padding-left: 6px;">Curve Visibility</div>
+                    <div class="collapse-icon"></div>
+                </div>
+                <div class="card-content" style="margin-top: 10px;">
+                    <div class="curve-toggle-list">
+                        <div class="curve-toggle-item">
+                            <span>SalesPlan Line</span>
+                            <label class="switch">
+                                <input type="checkbox" id="showSalesPlan" checked onchange="applyFilters()">
+                                <span class="slider switch-salesplan"></span>
+                            </label>
+                        </div>
+                        <div class="curve-toggle-item">
+                            <span>BizPlan Line</span>
+                            <label class="switch">
+                                <input type="checkbox" id="showBizPlan" checked onchange="applyFilters()">
+                                <span class="slider switch-bizplan"></span>
+                            </label>
+                        </div>
+                        <div class="curve-toggle-item">
+                            <span>Actual Line</span>
+                            <label class="switch">
+                                <input type="checkbox" id="showActual" checked onchange="applyFilters()">
+                                <span class="slider switch-actual"></span>
+                            </label>
+                        </div>
+                        <div class="curve-toggle-item">
+                            <span>MinRev Line</span>
+                            <label class="switch">
+                                <input type="checkbox" id="showMinRev" checked onchange="applyFilters()">
+                                <span class="slider switch-minrev"></span>
+                            </label>
+                        </div>
+                        <div class="curve-toggle-item">
+                            <span>Sales 1stMP Dots</span>
+                            <label class="switch">
+                                <input type="checkbox" id="showSales1st" checked onchange="applyFilters()">
+                                <span class="slider switch-sales1st"></span>
+                            </label>
+                        </div>
+                        <div class="curve-toggle-item">
+                            <span>Biz 1stMP Dots</span>
+                            <label class="switch">
+                                <input type="checkbox" id="showBiz1st" checked onchange="applyFilters()">
+                                <span class="slider switch-biz1st"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Panel (Dashboard & Chart) -->
+        <div class="main-panel hidden" id="mainDashboardPanel">
+            
+            <!-- KPI Metric summary row -->
+            <div class="kpi-grid">
+                <div class="kpi-card" style="--card-accent: #1890ff;">
+                    <div class="kpi-label">SalesPlan Total</div>
+                    <div class="kpi-value" id="kpiSalesPlan">$0.00M</div>
+                    <div class="kpi-subtext" id="kpiSalesPlanFull">Original sum: $0</div>
+                </div>
+                <div class="kpi-card" style="--card-accent: #52c41a;">
+                    <div class="kpi-label">BizPlan Total</div>
+                    <div class="kpi-value" id="kpiBizPlan">$0.00M</div>
+                    <div class="kpi-subtext" id="kpiBizPlanFull">Original sum: $0</div>
+                </div>
+                <div class="kpi-card" style="--card-accent: #1890ff;">
+                    <div class="kpi-label">Actual Total</div>
+                    <div class="kpi-value" id="kpiActual">$0.00M</div>
+                    <div class="kpi-subtext" id="kpiActualFull">Original sum: $0</div>
+                </div>
+            </div>
+
+            <!-- ECharts Chart Card -->
+            <div class="card chart-card">
+                <div class="chart-header">
+                    <div class="logo-title" style="font-size: 1.1rem;" id="chartTitle">Revenue Trend Chart</div>
+                    
+                    <div class="chart-legend-custom">
+                        <div class="legend-item" style="color: #1890ff;">
+                            <div class="legend-line-dashed" style="border-top-width: 3.5px;"></div>
+                            <span>SalesPlan (Stacked)</span>
+                        </div>
+                        <div class="legend-item" style="color: #52c41a;">
+                            <div class="legend-line-dotted"></div>
+                            <span>BizPlan (Stacked)</span>
+                        </div>
+                        <div class="legend-item" style="color: #1890ff;">
+                            <div class="legend-line-solid"></div>
+                            <span>Actual</span>
+                        </div>
+                        <div class="legend-item" style="color: #ff7875;">
+                            <div class="legend-line-solid"></div>
+                            <span>MinRev</span>
+                        </div>
+                        <div class="legend-item" style="color: #1890ff;">
+                            <div class="legend-dot" style="background: #1890ff; border: 2px solid white;"></div>
+                            <span>Sales 1stMP</span>
+                        </div>
+                        <div class="legend-item" style="color: #52c41a;">
+                            <div class="legend-dot" style="background: #52c41a; border: 2px solid white;"></div>
+                            <span>Biz 1stMP</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-container" id="forecastChart"></div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        // Global App States
+        let globalRawData = [];
+        let revenueType = 'ASP'; // 'ASP' (uses Revenue column) or 'MVA' (uses MVA TTL column)
+        let chartInstance = null;
+        let originalFileName = "";
+
+        // Drag and drop event listeners
+        const dropZone = document.getElementById('dropZone');
+        if (dropZone) {
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    dropZone.classList.add('dragover');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    dropZone.classList.remove('dragover');
+                }, false);
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                if (files.length > 0) {
+                    processFile(files[0]);
+                }
+            }, false);
+        }
+
+        // Initialize theme on load
+        document.addEventListener('DOMContentLoaded', () => {
+            // Apply layout size adjustments on resize
+            window.addEventListener('resize', () => {
+                if (chartInstance) {
+                    chartInstance.resize();
+                }
+            });
+
+            // Check if there is embedded data in this HTML file
+            if (window.embeddedData && window.embeddedData.length > 0) {
+                console.log("Found embedded data in report. Initializing offline dashboard.");
+                originalFileName = window.embeddedFileName || "Embedded Database";
+                globalRawData = window.embeddedData;
+                revenueType = window.embeddedRevenueType || 'ASP';
+                
+                // Show indicators
+                document.getElementById('headerFileName').textContent = originalFileName;
+                document.getElementById('headerUploader').classList.remove('hidden');
+                
+                // Update toggle button visuals
+                setSegmentedVisuals();
+
+                // Build dashboards
+                buildDashboard();
+            }
+        });
+
+        // Theme Toggling
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            
+            const toggleBtn = document.getElementById('themeToggle');
+            if (newTheme === 'light') {
+                toggleBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-icon"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`;
+            } else {
+                toggleBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-icon"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+            }
+
+            if (chartInstance) {
+                // Rebuild chart to adapt to theme changes
+                setTimeout(() => {
+                    updateChart(getFilteredAggregates());
+                }, 100);
+            }
+        }
+
+        // Trigger New Upload (visible when data is active)
+        function triggerNewUpload() {
+            // Reset splash screen sub-element visibilities
+            document.getElementById('dropZone').classList.remove('hidden');
+            document.getElementById('loadingIndicator').classList.add('hidden');
+            document.getElementById('fileInput').value = ''; // Clear file input selection
+            
+            document.getElementById('splashScreen').classList.remove('hidden');
+            document.getElementById('sidebarPanel').classList.add('hidden');
+            document.getElementById('mainDashboardPanel').classList.add('hidden');
+            document.getElementById('headerUploader').classList.add('hidden');
+            document.getElementById('downloadBtn').setAttribute('disabled', 'true');
+            if (chartInstance) {
+                chartInstance.dispose();
+                chartInstance = null;
+            }
+            globalRawData = [];
+            originalFileName = "";
+        }
+
+        // File Selection Handlers
+        function handleFileSelect(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                processFile(files[0]);
+            }
+        }
+
+        function processFile(file) {
+            originalFileName = file.name;
+            document.getElementById('dropZone').classList.add('hidden');
+            document.getElementById('loadingIndicator').classList.remove('hidden');
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                    
+                    // Verify if 'rawdata' sheet exists
+                    if (!workbook.SheetNames.includes('rawdata')) {
+                        alert("Invalid spreadsheet format! Missing sheet: 'rawdata'");
+                        resetUploader();
+                        return;
+                    }
+
+                    const rawSheet = workbook.Sheets['rawdata'];
+                    // Convert rawdata to json
+                    const rawJson = XLSX.utils.sheet_to_json(rawSheet, { raw: true });
+                    
+                    if (rawJson.length === 0) {
+                        alert("No records found in sheet 'rawdata'!");
+                        resetUploader();
+                        return;
+                    }
+
+                    // Normalize dates and structure
+                    globalRawData = normalizeRawData(rawJson);
+                    
+                    // Show file state in header
+                    document.getElementById('headerFileName').textContent = originalFileName;
+                    document.getElementById('headerUploader').classList.remove('hidden');
+
+                    // Build Dashboard UI
+                    buildDashboard();
+                } catch (error) {
+                    console.error(error);
+                    alert("Failed to parse Excel file! Error: " + error.message);
+                    resetUploader();
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function resetUploader() {
+            document.getElementById('dropZone').classList.remove('hidden');
+            document.getElementById('loadingIndicator').classList.add('hidden');
+            document.getElementById('fileInput').value = "";
+        }
+
+        // Helper to normalize the columns read by SheetJS
+        function normalizeRawData(rawRows) {
+            return rawRows.map(row => {
+                const normalized = {};
+                for (let key in row) {
+                    const normalizedKey = key.trim();
+                    normalized[normalizedKey] = row[key];
+                }
+
+                // Normalizing Month (convert to YYYY-MM-DD string)
+                if (normalized['Month']) {
+                    normalized['Month'] = formatDateString(normalized['Month']);
+                } else {
+                    normalized['Month'] = '';
+                }
+
+                // Normalizing numbers
+                normalized['Revenue'] = Number(normalized['Revenue']) || 0;
+                normalized['MVA TTL'] = Number(normalized['MVA TTL']) || 0;
+
+                // Stage normalization
+                normalized['BD Stage'] = normalized['BD Stage'] ? normalized['BD Stage'].toString().trim() : '';
+
+                // Version (Fcst Month) normalization
+                normalized['Fcst Month'] = normalized['Fcst Month'] ? normalized['Fcst Month'].toString().trim() : '';
+
+                return normalized;
+            }).filter(row => row['Month'] !== ''); // Filter out rows with invalid months
+        }
+
+        // Convert Excel Date/String/Number to YYYY-MM-DD
+        function formatDateString(val) {
+            if (val instanceof Date) {
+                // Safely convert date to YYYY-MM-DD in local time representation
+                // Storing dates as UTC ISO format can offset dates based on local time
+                const y = val.getFullYear();
+                const m = String(val.getMonth() + 1).padStart(2, '0');
+                const d = String(val.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+            if (typeof val === 'number') {
+                // Convert serial days to Date
+                const date = new Date((val - 25569) * 86400 * 1000);
+                const y = date.getFullYear();
+                const m = String(date.getMonth() + 1).padStart(2, '0');
+                const d = String(date.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+            if (typeof val === 'string') {
+                const clean = val.trim();
+                const match = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+                if (match) {
+                    const y = match[1];
+                    const m = match[2].padStart(2, '0');
+                    const d = match[3].padStart(2, '0');
+                    return `${y}-${m}-${d}`;
+                }
+            }
+            return '';
+        }
+
+        // Initialize Slicers and Layout once file is loaded
+        function buildDashboard() {
+            // Hide Splash screen and show Dashboard layout
+            document.getElementById('splashScreen').classList.add('hidden');
+            document.getElementById('sidebarPanel').classList.remove('hidden');
+            document.getElementById('mainDashboardPanel').classList.remove('hidden');
+            document.getElementById('downloadBtn').removeAttribute('disabled');
+
+            // Apply Stage Filter first (Only calculate Stage: MP)
+            const mpData = globalRawData.filter(row => row['BD Stage'] === 'MP');
+
+            // 1. Populate Forecast Version (Fcst Month slicer)
+            const versions = [...new Set(mpData.map(r => r['Fcst Month']))]
+                .filter(v => v !== '' && v.toLowerCase() !== 'actual')
+                .sort();
+            
+            const versionSelect = document.getElementById('slicerVersion');
+            versionSelect.innerHTML = "";
+            versions.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v;
+                opt.textContent = v;
+                versionSelect.appendChild(opt);
+            });
+
+            // Set default version as the latest version (last alphabetically)
+            if (versions.length > 0) {
+                versionSelect.value = versions[versions.length - 1];
+            }
+
+            // 2. Populate Months Slicer (Timeline)
+            const allMonths = [...new Set(mpData.map(r => r['Month']))].sort();
+            const startMonthSelect = document.getElementById('slicerStartMonth');
+            const endMonthSelect = document.getElementById('slicerEndMonth');
+            
+            startMonthSelect.innerHTML = "";
+            endMonthSelect.innerHTML = "";
+            
+            allMonths.forEach(m => {
+                // Display as YYYY-MM
+                const displayVal = m.substring(0, 7);
+                const optStart = document.createElement('option');
+                optStart.value = m;
+                optStart.textContent = displayVal;
+                startMonthSelect.appendChild(optStart);
+
+                const optEnd = document.createElement('option');
+                optEnd.value = m;
+                optEnd.textContent = displayVal;
+                endMonthSelect.appendChild(optEnd);
+            });
+
+            // Set default: full range
+            if (allMonths.length > 0) {
+                startMonthSelect.value = allMonths[0];
+                endMonthSelect.value = allMonths[allMonths.length - 1];
+            }
+
+            // 3. Populate Checklist filters (BU, Customer, Acc Mgr)
+            populateChecklist('slicerBU', [...new Set(mpData.map(r => r['BU']))].filter(Boolean).sort());
+            populateChecklist('slicerCustomer', [...new Set(mpData.map(r => r['Customer']))].filter(Boolean).sort());
+            populateChecklist('slicerAccMgr', [...new Set(mpData.map(r => r['Acc Mgr.']))].filter(Boolean).sort());
+
+            // Render Dashboard
+            applyFilters();
+        }
+
+        // Populate Checklist HTML
+        function populateChecklist(containerId, items) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = "";
+            items.forEach((item, index) => {
+                const label = document.createElement('label');
+                label.className = "checkbox-item";
+                label.setAttribute('data-value', item.toLowerCase());
+                
+                const checkbox = document.createElement('input');
+                checkbox.type = "checkbox";
+                checkbox.value = item;
+                checkbox.checked = true; // Default checked
+                checkbox.onchange = applyFilters;
+
+                label.appendChild(checkbox);
+                label.appendChild(document.createTextNode(item));
+                container.appendChild(label);
+            });
+        }
+
+        // Toggle All checkboxes in a checklist
+        function toggleAllChecklist(containerId, isChecked) {
+            const container = document.getElementById(containerId);
+            const checkboxes = container.querySelectorAll('input[type="checkbox"]');
+            checkboxes.forEach(cb => {
+                cb.checked = isChecked;
+            });
+            applyFilters();
+        }
+
+        // Filter checklists via search inputs
+        function filterChecklist(containerId, query) {
+            const container = document.getElementById(containerId);
+            const labels = container.querySelectorAll('.checkbox-item');
+            const cleanQuery = query.toLowerCase().trim();
+
+            labels.forEach(label => {
+                const val = label.getAttribute('data-value');
+                if (val.includes(cleanQuery)) {
+                    label.classList.remove('hidden');
+                } else {
+                    label.classList.add('hidden');
+                }
+            });
+        }
+
+        // Toggle ASP / MVA revenue type
+        function setRevenueType(type) {
+            revenueType = type;
+            setSegmentedVisuals();
+            applyFilters();
+        }
+
+        function setSegmentedVisuals() {
+            const btnASP = document.getElementById('btnASPMVA_ASP');
+            const btnMVA = document.getElementById('btnASPMVA_MVA');
+            if (btnASP && btnMVA) {
+                if (revenueType === 'ASP') {
+                    btnASP.classList.add('active');
+                    btnMVA.classList.remove('active');
+                } else {
+                    btnMVA.classList.add('active');
+                    btnASP.classList.remove('active');
+                }
+            }
+            
+            // Update toggle switch status
+            const toggle = document.getElementById('toggleASPMVA');
+            if (toggle) {
+                toggle.checked = (revenueType === 'MVA');
+            }
+            
+            const chartTitleEl = document.getElementById('chartTitle');
+            if (chartTitleEl) {
+                chartTitleEl.textContent = `Revenue (${revenueType}) Trend Chart`;
+            }
+        }
+
+        // Extract selected checklists
+        function getSelectedChecklistValues(containerId) {
+            const container = document.getElementById(containerId);
+            const checkboxes = container.querySelectorAll('input[type="checkbox"]:checked');
+            return Array.from(checkboxes).map(cb => cb.value);
+        }
+
+        // Process data based on active slicers and build aggregates
+        function getFilteredAggregates() {
+            // Slicer values
+            const selectedVersion = document.getElementById('slicerVersion').value;
+            const startMonth = document.getElementById('slicerStartMonth').value;
+            const endMonth = document.getElementById('slicerEndMonth').value;
+            const selectedBUs = getSelectedChecklistValues('slicerBU');
+            const selectedCustomers = getSelectedChecklistValues('slicerCustomer');
+            const selectedAccMgrs = getSelectedChecklistValues('slicerAccMgr');
+
+            // Filters active
+            const showSP = document.getElementById('showSalesPlan').checked;
+            const showBP = document.getElementById('showBizPlan').checked;
+            const showAct = document.getElementById('showActual').checked;
+            const showMin = document.getElementById('showMinRev').checked;
+            const showS1st = document.getElementById('showSales1st').checked;
+            const showB1st = document.getElementById('showBiz1st').checked;
+
+            // Set dashboard title
+            document.getElementById('dashboardTitle').textContent = `${selectedVersion} Trend Analysis`;
+
+            // Filter raw data
+            // 1) BD Stage == MP (always)
+            // 2) Version: Fcst Month === selectedVersion OR === 'Actual'
+            // 3) BU / Unit
+            // 4) Customer
+            // 5) Acc Mgr.
+            // 6) Timeline: Month between startMonth and endMonth
+            const filteredRows = globalRawData.filter(row => {
+                if (row['BD Stage'] !== 'MP') return false;
+
+                // Version match: CY... version or Actual
+                const fcst = row['Fcst Month'];
+                if (fcst !== selectedVersion && fcst !== 'Actual') return false;
+
+                // Checklist match
+                if (!selectedBUs.includes(row['BU'])) return false;
+                if (row['Customer'] && !selectedCustomers.includes(row['Customer'])) return false;
+                if (row['Acc Mgr.'] && !selectedAccMgrs.includes(row['Acc Mgr.'])) return false;
+
+                // Month Range
+                const m = row['Month'];
+                if (m < startMonth || m > endMonth) return false;
+
+                return true;
+            });
+
+            // Timeline headers inside selected range
+            const timeline = [...new Set(globalRawData.filter(r => r['BD Stage'] === 'MP').map(r => r['Month']))]
+                .filter(m => m >= startMonth && m <= endMonth)
+                .sort();
+
+            // Set column values based on ASP vs MVA
+            const valCol = revenueType === 'ASP' ? 'Revenue' : 'MVA TTL';
+
+            // Group sums by Month
+            // Initialize structures
+            const spAgg = {};  // SalesPlan
+            const bpAgg = {};  // BizPlan
+            const actAgg = {}; // Actuals
+            const minAgg = {}; // MinRev
+            const s1stAgg = {}; // Sales1stMP
+            const b1stAgg = {}; // Biz1stMP
+
+            timeline.forEach(m => {
+                spAgg[m] = 0;
+                bpAgg[m] = 0;
+                actAgg[m] = null; // null represents empty/not-plotted
+                minAgg[m] = 0;
+                s1stAgg[m] = 0;
+                b1stAgg[m] = 0;
+            });
+
+            // Tracker to check if Actual values are populated for a month
+            const actualMonthHasData = {};
+            timeline.forEach(m => actualMonthHasData[m] = false);
+
+            filteredRows.forEach(row => {
+                const m = row['Month'];
+                const dataType = row['Data Type'];
+                const bizFCST = row['Biz type as of FCST'];
+                const val = row[valCol];
+
+                // a) SalesPlan: Data Type in SalesPlan, SalesPlan-NPI
+                if (dataType === 'SalesPlan' || dataType === 'SalesPlan-NPI') {
+                    spAgg[m] += val;
+                    // Sales1stMP: Biz type as of FCST is 1stMP
+                    if (bizFCST === '1stMP') {
+                        s1stAgg[m] += val;
+                    }
+                }
+
+                // b) BizPlan: Data Type is BizPlan
+                if (dataType === 'BizPlan') {
+                    bpAgg[m] += val;
+                    // Biz1stMP: Biz type as of FCST is 1stMP
+                    if (bizFCST === '1stMP') {
+                        b1stAgg[m] += val;
+                    }
+                }
+
+                // c) Actual: Data Type is Actual
+                if (dataType === 'Actual') {
+                    if (actAgg[m] === null) actAgg[m] = 0;
+                    actAgg[m] += val;
+                    actualMonthHasData[m] = true;
+                }
+
+                // d) MinRev: Data Type is BD, Biz type as of FCST is MinRev
+                if (dataType === 'BD' && bizFCST === 'MinRev') {
+                    minAgg[m] += val;
+                }
+            });
+
+            // Post-process Actual curve: if month has no actual rows or sum is 0, make it null to not display
+            timeline.forEach(m => {
+                if (!actualMonthHasData[m] || actAgg[m] === 0) {
+                    actAgg[m] = null;
+                }
+            });
+
+            // Calculate Grand Totals (KPIs)
+            let spTotal = 0;
+            let bpTotal = 0;
+            let actTotal = 0;
+            let minTotal = 0;
+
+            timeline.forEach(m => {
+                spTotal += spAgg[m];
+                bpTotal += bpAgg[m];
+                if (actAgg[m] !== null) actTotal += actAgg[m];
+                minTotal += minAgg[m];
+            });
+
+            // Update KPI text
+            updateKPICard('kpiSalesPlan', spTotal);
+            updateKPICard('kpiBizPlan', bpTotal);
+            updateKPICard('kpiActual', actTotal);
+            updateKPICard('kpiMinRev', minTotal);
+
+            // Structure data series arrays
+            return {
+                timeline: timeline,
+                salesPlan: timeline.map(m => spAgg[m]),
+                bizPlan: timeline.map(m => bpAgg[m]),
+                actual: timeline.map(m => actAgg[m]),
+                minRev: timeline.map(m => minAgg[m]),
+                sales1stMP: timeline.map(m => s1stAgg[m]),
+                biz1stMP: timeline.map(m => b1stAgg[m]),
+                toggles: { showSP, showBP, showAct, showMin, showS1st, showB1st }
+            };
+        }
+
+        // Format KPI currency display
+        function updateKPICard(id, value) {
+            const mainValEl = document.getElementById(id);
+            const fullValEl = document.getElementById(id + 'Full');
+            if (!mainValEl || !fullValEl) return;
+            
+            // Format to Millions
+            const mVal = value / 1000000;
+            mainValEl.textContent = `$${mVal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}M`;
+            
+            // Format to exact currency
+            fullValEl.textContent = `Original sum: $${Math.round(value).toLocaleString()}`;
+        }
+
+        // Trigger filters update and re-render chart
+        function applyFilters() {
+            const data = getFilteredAggregates();
+            updateChart(data);
+        }
+
+        // Update ECharts line visualization
+        function updateChart(data) {
+            const chartDom = document.getElementById('forecastChart');
+            if (!chartInstance) {
+                chartInstance = echarts.init(chartDom);
+            }
+
+            // Check theme mode to update grid lines and tooltip text style
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const gridBorderColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
+            const axisTextColor = isDark ? '#a29bb8' : '#5e5a70';
+
+            // X-axis displays Months formatted as YYYY-MM
+            const xAxisData = data.timeline.map(m => m.substring(0, 7));
+
+            // Custom ECharts series definition
+            const series = [];
+
+            // 1. SalesPlan Stacked series (bottom of stack)
+            if (data.toggles.showSP) {
+                series.push({
+                    name: 'SalesPlan',
+                    type: 'line',
+                    stack: 'PlanStack', // Stacked with BizPlan
+                    areaStyle: {
+                        color: isDark ? 'rgba(24, 144, 255, 0.05)' : 'rgba(24, 144, 255, 0.08)'
+                    },
+                    lineStyle: {
+                        type: 'dashed',
+                        color: '#1890ff',
+                        width: 3.5
+                    },
+                    itemStyle: {
+                        color: '#1890ff'
+                    },
+                    showSymbol: true, // We will hide normal markers using symbolSize
+                    // Customize data items to display 1stMP circles
+                    data: data.salesPlan.map((val, idx) => {
+                        const has1st = data.toggles.showS1st && data.sales1stMP[idx] > 0;
+                        return {
+                            value: val,
+                            // ECharts uses this value for drawing symbols
+                            symbol: has1st ? 'circle' : 'none',
+                            symbolSize: has1st ? 14 : 0,
+                            itemStyle: has1st ? {
+                                color: '#1890ff',
+                                borderColor: '#ffffff',
+                                borderWidth: 2,
+                                shadowColor: 'rgba(24, 144, 255, 0.5)',
+                                shadowBlur: 8
+                            } : {}
+                        };
+                    })
+                });
+            }
+
+            // 2. BizPlan Stacked series (stacked on top of SalesPlan)
+            if (data.toggles.showBP) {
+                series.push({
+                    name: 'BizPlan',
+                    type: 'line',
+                    stack: 'PlanStack', // Stacked with SalesPlan
+                    areaStyle: {
+                        color: isDark ? 'rgba(82, 196, 26, 0.05)' : 'rgba(82, 196, 26, 0.08)'
+                    },
+                    lineStyle: {
+                        type: 'dotted',
+                        color: '#52c41a',
+                        width: 2
+                    },
+                    itemStyle: {
+                        color: '#52c41a'
+                    },
+                    showSymbol: true, // We will hide normal markers using symbolSize
+                    // Customize data items to display 1stMP circles
+                    data: data.bizPlan.map((val, idx) => {
+                        const has1st = data.toggles.showB1st && data.biz1stMP[idx] > 0;
+                        return {
+                            value: val,
+                            // ECharts uses this value for drawing symbols
+                            symbol: has1st ? 'circle' : 'none',
+                            symbolSize: has1st ? 14 : 0,
+                            itemStyle: has1st ? {
+                                color: '#52c41a',
+                                borderColor: '#ffffff',
+                                borderWidth: 2,
+                                shadowColor: 'rgba(82, 196, 26, 0.5)',
+                                shadowBlur: 8
+                            } : {}
+                        };
+                    })
+                });
+            }
+
+            // 3. Actual Series (Standard non-stacked)
+            if (data.toggles.showAct) {
+                series.push({
+                    name: 'Actual',
+                    type: 'line',
+                    lineStyle: {
+                        color: '#1890ff',
+                        width: 3
+                    },
+                    itemStyle: {
+                        color: '#1890ff'
+                    },
+                    symbol: 'none',
+                    connectNulls: false, // Disconnected line if months are skipped
+                    data: data.actual
+                });
+            }
+
+            // 4. MinRev Series (Standard non-stacked)
+            if (data.toggles.showMin) {
+                series.push({
+                    name: 'MinRev',
+                    type: 'line',
+                    lineStyle: {
+                        color: '#ff7875',
+                        width: 2
+                    },
+                    itemStyle: {
+                        color: '#ff7875'
+                    },
+                    symbol: 'none',
+                    data: data.minRev
+                });
+            }
+
+            // Option configuration
+            const option = {
+                backgroundColor: 'transparent',
+                grid: {
+                    top: '6%',
+                    left: '3%',
+                    right: '4%',
+                    bottom: '5%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: xAxisData,
+                    axisLabel: {
+                        color: axisTextColor,
+                        fontFamily: 'Inter'
+                    },
+                    axisLine: {
+                        lineStyle: {
+                            color: gridBorderColor
+                        }
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLabel: {
+                        color: axisTextColor,
+                        fontFamily: 'Inter',
+                        formatter: function (value) {
+                            return (value / 1000000).toFixed(1) + 'M';
+                        }
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: gridBorderColor
+                        }
+                    }
+                },
+                // Custom tooltip formatter to display unstacked values and 1stMP details
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: isDark ? 'rgba(16, 12, 28, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+                    borderColor: gridBorderColor,
+                    borderWidth: 1,
+                    textStyle: {
+                        color: isDark ? '#ffffff' : '#1e1b29',
+                        fontFamily: 'Inter'
+                    },
+                    extraCssText: 'box-shadow: 0 10px 30px rgba(0,0,0,0.4); border-radius: 12px; backdrop-filter: blur(10px); padding: 12px;',
+                    formatter: function (params) {
+                        const monthIndex = params[0].dataIndex;
+                        const fullMonth = data.timeline[monthIndex];
+                        const displayMonth = fullMonth.substring(0, 7);
+
+                        let html = `<div style="font-weight:700; margin-bottom: 8px; font-family: Outfit; font-size:1.05rem; border-bottom: 1px solid ${gridBorderColor}; padding-bottom: 6px;">${displayMonth}</div>`;
+                        
+                        // We loop through the hovered parameters
+                        // To show correct unstacked values, we fetch them directly from our datasets
+                        params.forEach(p => {
+                            const name = p.seriesName;
+                            let color = p.color;
+                            let valStr = "";
+                            let breakdown = "";
+
+                            if (name === 'SalesPlan') {
+                                const val = data.salesPlan[monthIndex];
+                                valStr = `$${val.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+                                const s1st = data.sales1stMP[monthIndex];
+                                if (s1st > 0) {
+                                    const fcst = val - s1st;
+                                    breakdown = `<br/><span style="font-size:0.75rem; color:var(--text-muted); margin-left: 16px;">(FCST: $${fcst.toLocaleString(undefined, { maximumFractionDigits: 0 })} | 1stMP: $${s1st.toLocaleString(undefined, { maximumFractionDigits: 0 })})</span>`;
+                                }
+                            } else if (name === 'BizPlan') {
+                                const val = data.bizPlan[monthIndex];
+                                valStr = `$${val.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+                                const b1st = data.biz1stMP[monthIndex];
+                                if (b1st > 0) {
+                                    const fcst = val - b1st;
+                                    breakdown = `<br/><span style="font-size:0.75rem; color:var(--text-muted); margin-left: 16px;">(Plan: $${fcst.toLocaleString(undefined, { maximumFractionDigits: 0 })} | 1stMP: $${b1st.toLocaleString(undefined, { maximumFractionDigits: 0 })})</span>`;
+                                }
+                            } else if (name === 'Actual') {
+                                const val = data.actual[monthIndex];
+                                if (val === null) return;
+                                valStr = `$${val.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+                            } else if (name === 'MinRev') {
+                                const val = data.minRev[monthIndex];
+                                valStr = `$${val.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+                            }
+
+                            // Show marker indicators
+                            let markerHtml = `<span style="display:inline-block;margin-right:6px;border-radius:10px;width:10px;height:10px;background-color:${color};"></span>`;
+                            
+                            // Highlight 1stMP dot values if present
+                            let highlighted = "";
+                            if ((name === 'SalesPlan' && data.sales1stMP[monthIndex] > 0) || (name === 'BizPlan' && data.biz1stMP[monthIndex] > 0)) {
+                                markerHtml = `<span style="display:inline-block;margin-right:6px;border-radius:10px;width:10px;height:10px;background-color:${color};border:1.5px solid white;"></span>`;
+                                highlighted = ` <span style="font-size:0.75rem; background-color:${color}22; color:${color}; border:1px solid ${color}; padding:1px 4px; border-radius:4px; font-weight:600;">1stMP</span>`;
+                            }
+
+                            html += `<div style="margin-top: 4px; line-height: 1.4;">
+                                ${markerHtml} <strong>${name}</strong>: ${valStr}${highlighted}${breakdown}
+                            </div>`;
+                        });
+
+                        return html;
+                    }
+                },
+                series: series
+            };
+
+            chartInstance.setOption(option, true);
+        }
+
+        // Build self-contained HTML file template and trigger browser download
+        async function downloadReport() {
+            if (globalRawData.length === 0) {
+                alert("No data available to download!");
+                return;
+            }
+
+            const btn = document.getElementById('downloadBtn');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = 'Packaging Offline Components...';
+
+            try {
+                // We construct the packaged script that loads the offline JSON database
+                var payload = "\n        window.embeddedData = " + JSON.stringify(globalRawData) + ";\n" +
+                              "        window.embeddedFileName = " + JSON.stringify(originalFileName) + ";\n" +
+                              "        window.embeddedRevenueType = " + JSON.stringify(revenueType) + ";\n";
+
+                var theme = document.documentElement.getAttribute('data-theme') || 'dark';
+                let headHTML = document.head.innerHTML;
+                
+                // Fetch and inline SheetJS for true 100% offline usage
+                try {
+                    const xlsxRes = await fetch('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+                    let xlsxCode = await xlsxRes.text();
+                    xlsxCode = xlsxCode.replace(/<\/script>/gi, '<\\/script>');
+                    headHTML = headHTML.replace('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><' + '/script>', () => '<script>' + xlsxCode + '<' + '/script>');
+                } catch (e) {
+                    console.warn("Failed to inline SheetJS, falling back to CDN reference", e);
+                }
+                
+                // Fetch and inline ECharts for true 100% offline usage
+                try {
+                    const echartsRes = await fetch('https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js');
+                    let echartsCode = await echartsRes.text();
+                    echartsCode = echartsCode.replace(/<\/script>/gi, '<\\/script>');
+                    headHTML = headHTML.replace('<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"><' + '/script>', () => '<script>' + echartsCode + '<' + '/script>');
+                } catch (e) {
+                    console.warn("Failed to inline ECharts, falling back to CDN reference", e);
+                }
+
+                // Construct template HTML using standard string concatenation to prevent unclosed backtick and script tag issues
+                var template = '<!DOCTYPE html>\n' +
+                               '<html lang="en" data-theme="' + theme + '">\n' +
+                               '<head>\n' +
+                               headHTML + '\n' +
+                               '    <script>\n' +
+                               '        // Embedded Data Payload\n' +
+                               payload +
+                               '    <' + '/script>\n' +
+                               '</head>\n' +
+                               '<body>\n' +
+                               document.body.innerHTML + '\n' +
+                               '</body>\n' +
+                               '</html>';
+
+                const blob = new Blob([template], { type: 'text/html;charset=utf-8;' });
+                const link = document.createElement("a");
+                const url = URL.createObjectURL(blob);
+                
+                const cleanVer = document.getElementById('slicerVersion').value || "v1";
+                link.setAttribute("href", url);
+                link.setAttribute("download", "SalesForecastReport_" + cleanVer + "_" + revenueType + ".html");
+                link.style.visibility = 'hidden';
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            } catch (error) {
+                console.error("Error generating report:", error);
+                alert("Failed to package the report: " + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+
+        function toggleCardCollapse(cardId) {
+            const el = document.getElementById(cardId);
+            if (el) {
+                el.classList.toggle('collapsed');
+                if (chart) {
+                    setTimeout(() => { chart.resize(); }, 150);
+                }
+            }
+        }
+
+        function handleToggleASPMVA(el) {
+            const type = el.checked ? 'MVA' : 'ASP';
+            setRevenueType(type);
+        }
+    </script>
+</body>
+</html>
